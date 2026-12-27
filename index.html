@@ -84,7 +84,7 @@ input[type=text]{width:100%;min-height:54px;border:2px solid var(--line);border-
 <label class="chk"><input type="checkbox" id="bg" checked>Sy ikke baggrunden</label>
 <label class="chk"><input type="checkbox" id="under" checked>Undersyning, så stoffet ligger stabilt</label>
 <label class="chk"><input type="checkbox" id="edge" checked>Sy en kant rundt om farverne</label>
-<label class="f"><span>Filens navn</span><input type="text" id="name" value="blomst" maxlength="40" autocomplete="off"></label>
+<label class="f"><span>Filens navn (størrelsen kommer selv på)</span><input type="text" id="name" value="blomst" maxlength="40" autocomplete="off"></label>
 <button type="button" id="reset">Sæt alt tilbage</button>
 </div></details>
 </div>
@@ -379,7 +379,7 @@ const clean=s=>s.replace(/æ/g,'ae').replace(/ø/g,'oe').replace(/å/g,'aa').rep
 async function load(file){
   say();let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{try{bmp=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}catch{say('Billedet kunne ikke åbnes. Prøv et billede, der slutter på .jpg eller .png.');return}}
   const m=Math.min(1,2400/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.max(1,bmp.width*m);c.height=Math.max(1,bmp.height*m);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);img=c;own=true;
-  const n=clean(file.name.replace(/\.[^.]*$/,''));$('name').value=n&&n.length<=20?n:'broderi';$('sample').hidden=true;$('holes').checked=true;showPic=false;pic();labels();make();
+  const n=clean(file.name.replace(/\.[^.]*$/,''));$('name').value=n||'broderi';$('sample').hidden=true;$('holes').checked=true;showPic=false;pic();labels();make();
 }
 $('file').onchange=e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)load(f)});
@@ -395,7 +395,7 @@ function zip(name,data){let crc=-1;for(const v of data){crc^=v;for(let k=0;k<8;k
   return new Blob([Uint8Array.from(a),data,Uint8Array.from([...c,...le([0x06054b50,4],[0,2],[0,2],[1,2],[1,2],[c.length,4],[a.length+data.length,4],[0,2])])])}
 const hosted=!!window.claude?.use;let dls=null;
 if(hosted){claude.use('downloads').then(d=>dls=d);$('how').insertAdjacentHTML('afterbegin','<li>Pak den hentede zip-fil ud: dobbeltklik på den.</li>')}
-$('dl').onclick=async()=>{say();const n=clean($('name').value)||'broderi',data=writeVP3(active());
+$('dl').onclick=async()=>{say();const n=(clean($('name').value)||'broderi')+`-${$('size').value}mm`,data=writeVP3(active());
   if(!hosted){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=n+'.vp3';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say(`Filen hedder ${n}.vp3. Den ligger i mappen Overførsler.`);return}
   if(!dls){say('Filen kan ikke hentes lige nu. Vent et øjeblik, og prøv igen.');return}
   try{await dls.save({filename:n+'.zip',data:zip(n+'.vp3',data)});say(`Filen hedder ${n}.zip. Pak den ud, og kopiér .vp3-filen til dit USB-stik.`)}catch(e){if(e.code==='host_unavailable')say('Appen kan ikke gemme filer. Åbn siden i en browser på en computer.');else if(e.code!=='declined')say('Filen kunne ikke gemmes. Prøv igen om lidt.')}};
